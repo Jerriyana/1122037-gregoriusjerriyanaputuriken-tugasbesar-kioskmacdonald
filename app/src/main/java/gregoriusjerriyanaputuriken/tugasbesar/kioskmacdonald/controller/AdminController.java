@@ -1,12 +1,12 @@
 package gregoriusjerriyanaputuriken.tugasbesar.kioskmacdonald.controller;
 
+import gregoriusjerriyanaputuriken.tugasbesar.kioskmacdonald.model.MenuItem;
+import gregoriusjerriyanaputuriken.tugasbesar.kioskmacdonald.model.Order;
+import gregoriusjerriyanaputuriken.tugasbesar.kioskmacdonald.model.OrderStatus;
 import gregoriusjerriyanaputuriken.tugasbesar.kioskmacdonald.service.AdminService;
 import gregoriusjerriyanaputuriken.tugasbesar.kioskmacdonald.view.AdminView;
 
-import java.util.ArrayList;
 import java.util.List;
-
-import gregoriusjerriyanaputuriken.tugasbesar.kioskmacdonald.model.OrderStatus;
 
 public class AdminController {
     private final AdminService service;
@@ -17,128 +17,75 @@ public class AdminController {
         this.view = view;
     }
 
-    public void start() {
-        String user = view.getStringInput("Username: ");
-        String pass = view.getStringInput("Password: ");
+    public void start() { view.showLoginScreen(); }
 
-        if (!service.authenticateAdmin(user, pass)) {
-            view.showLoginFailedMessage();
-            return;
-        }
-
-        boolean managing = true;
-        while (managing) {
-            view.displayAdminDashboard();
-            int pilihan = view.getIntInput("Pilih aksi: ");
-
-            switch (pilihan) {
-                case 1 -> kelolaPesanan();
-                case 2 -> view.displayAllMenus(service.getAllMenus());
-                case 3 -> tambahMenuBaru();
-                case 4 -> ubahHargaMenu();
-                case 5 -> hapusMenu();
-                case 0 -> {
-                    managing = false;
-                    view.showMessage("Berhasil logout dari Admin.");
-                }
-                default -> view.showMessage("Pilihan tidak valid.");
-            }
-        }
-    }
-
-    private void kelolaPesanan() {
-        view.displayOrders(service.getAllOrders());
-        int orderId = view.getIntInput("Masukkan ID Pesanan untuk diselesaikan (0 utk batal): ");
-        if (orderId == 0) return;
-
-        boolean success = service.updateOrderStatus(orderId, OrderStatus.FINISHED);
-        if (success) {
-            view.showMessage("Status pesanan " + orderId + " berhasil diupdate ke FINISHED.");
+    public void handleLogin(String username, String password) {
+        if (service.authenticateAdmin(username, password)) {
+            view.showDashboard();
+            loadAllData();
         } else {
-            view.showMessage("Order ID tidak ditemukan.");
+            view.showError("Login Gagal! Username atau Password salah.");
         }
     }
 
-private void tambahMenuBaru() {
-        // Tanya tipe menu agar rapi di layar
-        int tipe = view.getIntInput("\n1. Menu Satuan (Ala Carte)\n2. Menu Paket (Combo Meal)\nPilih tipe menu: ");
+    public void loadAllData() {
+        view.refreshOrderTable(service.getAllOrders());
+        view.refreshMenuTable(service.getAllMenus());
+    }
+
+    public void markOrderAsFinished(int orderId) {
+        Order order = service.getOrderById(orderId);
+        if (order == null) return;
         
-        if (tipe != 1 && tipe != 2) {
-            view.showMessage("Tipe tidak valid, dibatalkan.");
+        // PERBAIKAN POIN 3: Validasi Exception jika pesanan sudah FINISHED
+        if (order.getStatus() == OrderStatus.FINISHED) {
+            view.showError("Gagal: Pesanan #" + orderId + " sudah berstatus FINISHED dan tidak bisa diubah lagi.");
             return;
         }
 
-        String nama = view.getStringInput("Nama Menu Baru: ");
-        String kategori = view.getStringInput("Kategori (Misal: Burger, Minuman): ");
-        int harga = view.getIntInput("Harga (Rp): ");
-
-        if (harga < 0) {
-            view.showMessage("Harga tidak valid!");
-            return;
-        }
-
-        if (tipe == 1) {
-            service.addMenu(nama, kategori, harga);
-            view.showMessage("Menu Ala Carte [" + nama + "] berhasil ditambahkan.");
-        } else {
-            // Tampilkan HANYA menu satuan untuk dipilih
-            view.showMessage("=== DAFTAR MENU SATUAN TERSEDIA ===");
-            view.displayAllMenus(service.getAlaCarteMenusOnly()); 
-            
-            List<Integer> bundledIds = new ArrayList<>();
-            boolean adding = true;
-            
-            view.showMessage("Masukkan ID item satuan untuk dimasukkan ke dalam paket.");
-            while (adding) {
-                int idItem = view.getIntInput("ID Item (0 utk selesai milih): ");
-                if (idItem == 0) {
-                    adding = false;
-                } else {
-                    bundledIds.add(idItem);
-                }
-            }
-            
-            if (bundledIds.isEmpty()) {
-                view.showMessage("Gagal: Menu paket harus memiliki minimal 1 isi!");
-                return;
-            }
-            
-            service.addComboMenu(nama, kategori, harga, bundledIds);
-            view.showMessage("Menu Paket Combo [" + nama + "] berhasil dirakit dan ditambahkan.");
+        if (service.updateOrderStatus(orderId, OrderStatus.FINISHED)) {
+            view.showMessage("Order #" + orderId + " berhasil diselesaikan!");
+            loadAllData(); 
         }
     }
 
-    private void ubahHargaMenu() {
-        view.displayAllMenus(service.getAllMenus());
-        int menuId = view.getIntInput("Masukkan ID Menu yang harganya ingin diubah (0 utk batal): ");
-        if (menuId == 0) return;
+    public String[] getCategoriesForDropdown() {
+        return service.getCategoryArray();
+    }
 
-        int hargaBaru = view.getIntInput("Masukkan Harga Baru (Rp): ");
-        if (hargaBaru < 0) {
-            view.showMessage("Harga tidak valid!");
+    public List<MenuItem> getAlaCarteMenus() {
+        return service.getAlaCarteMenusOnly();
+    }
+
+    public void addAlaCarteMenu(String nama, String kategori, int harga) {
+        service.addMenu(nama, kategori, harga);
+        view.showMessage("Menu " + nama + " berhasil ditambahkan.");
+        loadAllData();
+    }
+
+    public void addComboMenu(String nama, String kategori, int harga, List<Integer> bundledIds) {
+        if (bundledIds.isEmpty()) {
+            view.showError("Paket harus berisi minimal 1 menu Ala Carte!");
             return;
         }
+        service.addComboMenu(nama, kategori, harga, bundledIds);
+        view.showMessage("Menu Paket " + nama + " berhasil dirakit.");
+        loadAllData();
+    }
 
-        boolean success = service.updateMenuPrice(menuId, hargaBaru);
-        if (success) {
+    public void updateMenuPrice(int menuId, int newPrice) {
+        if (service.updateMenuPrice(menuId, newPrice)) {
             view.showMessage("Harga berhasil diubah.");
+            loadAllData();
         } else {
-            view.showMessage("ID Menu tidak ditemukan.");
+            view.showError("Gagal mengubah harga.");
         }
     }
 
-    private void hapusMenu() {
-        view.displayAllMenus(service.getAllMenus());
-        int menuId = view.getIntInput("Masukkan ID Menu yang ingin dihapus (0 utk batal): ");
-        if (menuId == 0) return;
-
-        boolean success = service.deleteMenu(menuId);
-        if (success) {
+    public void deleteMenu(int menuId) {
+        if (service.deleteMenu(menuId)) {
             view.showMessage("Menu berhasil dihapus.");
-        } else {
-            view.showMessage("ID Menu tidak ditemukan.");
+            loadAllData();
         }
     }
-
-    
 }

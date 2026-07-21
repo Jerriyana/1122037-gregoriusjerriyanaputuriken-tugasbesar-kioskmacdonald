@@ -5,13 +5,12 @@ import gregoriusjerriyanaputuriken.tugasbesar.kioskmacdonald.model.Order;
 import java.util.List;
 
 public interface AdminView {
-    void displayAdminDashboard();
-    void displayOrders(List<Order> orders);
-    void displayAllMenus(List<MenuItem> menus);
+    void showLoginScreen();
+    void showDashboard();
     
-    int getIntInput(String prompt);
-    String getStringInput(String prompt);
+    void refreshOrderTable(List<Order> orders);
+    void refreshMenuTable(List<MenuItem> menus);
     
     void showMessage(String msg);
-    void showLoginFailedMessage();
+    void showError(String msg);
 }

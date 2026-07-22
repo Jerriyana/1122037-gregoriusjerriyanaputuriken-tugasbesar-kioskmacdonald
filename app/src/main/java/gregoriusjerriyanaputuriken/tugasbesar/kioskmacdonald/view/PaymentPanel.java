@@ -1,6 +1,7 @@
 package gregoriusjerriyanaputuriken.tugasbesar.kioskmacdonald.view;
 
 import gregoriusjerriyanaputuriken.tugasbesar.kioskmacdonald.controller.CustomerController;
+import gregoriusjerriyanaputuriken.tugasbesar.kioskmacdonald.exception.PaymentValidationException;
 import gregoriusjerriyanaputuriken.tugasbesar.kioskmacdonald.model.PaymentMethod;
 
 import javax.swing.*;
@@ -29,7 +30,7 @@ public class PaymentPanel extends JPanel {
 
         JPanel methodsGrid = new JPanel(new GridLayout(2, 2, 20, 20));
 
-        for (PaymentMethod method : PaymentMethod.values()) {            
+        for (PaymentMethod method : PaymentMethod.values()) {
             String cleanName = method.name().replace("_", " ");
             JButton btnMethod = new JButton(cleanName);
 
@@ -37,18 +38,18 @@ public class PaymentPanel extends JPanel {
             btnMethod.setBackground(Color.WHITE);
             btnMethod.setFocusPainted(false);
             btnMethod.setBorder(BorderFactory.createLineBorder(Color.GRAY, 2));
-            
+
             btnMethod.setVerticalTextPosition(SwingConstants.BOTTOM);
             btnMethod.setHorizontalTextPosition(SwingConstants.CENTER);
             btnMethod.setIconTextGap(10);
-                        
+
             String imgFileName = "images/" + method.name().toLowerCase() + ".png";
             File f = new File(imgFileName);
             if (f.exists()) {
                 ImageIcon icon = new ImageIcon(f.getAbsolutePath());
                 Image img = icon.getImage().getScaledInstance(100, 100, Image.SCALE_SMOOTH);
                 btnMethod.setIcon(new ImageIcon(img));
-            } else {                
+            } else {
                 btnMethod.setText("<html><center>[No Image]<br>" + cleanName + "</center></html>");
             }
 
@@ -90,21 +91,27 @@ public class PaymentPanel extends JPanel {
                                 null, swipeOptions, swipeOptions[0]);
 
                         if (swipeChoice == JOptionPane.YES_OPTION) {
-                            String pin = JOptionPane.showInputDialog(this, "Kartu terbaca. Masukkan 6 Digit PIN:",
+                            String pin = JOptionPane.showInputDialog(this, "Kartu terbaca. Masukkan 6 Digit PIN Angka:",
                                     "Input PIN", JOptionPane.QUESTION_MESSAGE);
-                            if (pin != null && !pin.trim().isEmpty()) {
+
+                            try {
+                                controller.validateCardPin(pin);
+
                                 JOptionPane.showMessageDialog(this, "PIN Diterima. Transaksi Disetujui!", "EDC Sukses",
                                         JOptionPane.INFORMATION_MESSAGE);
                                 paymentSuccess = true;
-                            } else {
-                                JOptionPane.showMessageDialog(this, "Transaksi Dibatalkan / PIN Kosong", "Batal",
+
+                            } catch (PaymentValidationException ex) {
+                                JOptionPane.showMessageDialog(this, "Validasi Ditolak: " + ex.getMessage(),
+                                        "Input Error",
                                         JOptionPane.ERROR_MESSAGE);
                             }
                         }
                     }
 
-                    if (paymentSuccess)
+                    if (paymentSuccess) {
                         controller.handleCheckout(method);
+                    }
                 }
             });
 

@@ -1,6 +1,7 @@
 package gregoriusjerriyanaputuriken.tugasbesar.kioskmacdonald.controller;
 
 import gregoriusjerriyanaputuriken.tugasbesar.kioskmacdonald.exception.OrderProcessingException;
+import gregoriusjerriyanaputuriken.tugasbesar.kioskmacdonald.exception.PaymentValidationException;
 import gregoriusjerriyanaputuriken.tugasbesar.kioskmacdonald.model.MenuItem;
 import gregoriusjerriyanaputuriken.tugasbesar.kioskmacdonald.model.Order;
 import gregoriusjerriyanaputuriken.tugasbesar.kioskmacdonald.model.PaymentMethod;
@@ -60,6 +61,18 @@ public class CustomerController {
     public void validateCartBeforeCheckout() throws OrderProcessingException {
         if (cart.isEmpty()) {
             throw new OrderProcessingException("Keranjang kosong! Tidak ada item untuk dipesan.");
+        }
+    }
+    
+public void validateCardPin(String pin) throws PaymentValidationException {
+        if (pin == null || pin.trim().isEmpty()) {
+            throw new PaymentValidationException("PIN tidak boleh kosong!");
+        }
+        if (!pin.matches("\\d+")) {
+            throw new PaymentValidationException("PIN HANYA boleh berisi angka!");
+        }        
+        if (pin.length() != 6) {
+            throw new PaymentValidationException("PIN harus terdiri dari tepat 6 angka!");
         }
     }
 

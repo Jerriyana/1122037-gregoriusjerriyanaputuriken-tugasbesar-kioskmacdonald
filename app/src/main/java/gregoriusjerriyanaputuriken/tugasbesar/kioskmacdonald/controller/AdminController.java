@@ -1,91 +1,155 @@
 package gregoriusjerriyanaputuriken.tugasbesar.kioskmacdonald.controller;
 
+import gregoriusjerriyanaputuriken.tugasbesar.kioskmacdonald.exception.MenuValidationException;
+import gregoriusjerriyanaputuriken.tugasbesar.kioskmacdonald.exception.DatabaseOperationException;
 import gregoriusjerriyanaputuriken.tugasbesar.kioskmacdonald.model.MenuItem;
-import gregoriusjerriyanaputuriken.tugasbesar.kioskmacdonald.model.Order;
-import gregoriusjerriyanaputuriken.tugasbesar.kioskmacdonald.model.OrderStatus;
 import gregoriusjerriyanaputuriken.tugasbesar.kioskmacdonald.service.AdminService;
-import gregoriusjerriyanaputuriken.tugasbesar.kioskmacdonald.view.AdminView;
-
+import gregoriusjerriyanaputuriken.tugasbesar.kioskmacdonald.utils.ImageUtil;
+import gregoriusjerriyanaputuriken.tugasbesar.kioskmacdonald.view.AdminPanel;
+import java.io.File;
 import java.util.List;
 
 public class AdminController {
-    private final AdminService service;
-    private final AdminView view;
+    private AdminService service;
+    private AdminPanel view;
 
-    public AdminController(AdminService service, AdminView view) {
+    public AdminController(AdminService service, AdminPanel view) {
         this.service = service;
         this.view = view;
     }
 
-    public void start() { view.showLoginScreen(); }
+    public void start() {
+        view.showLoginScreen();
+    }
 
     public void handleLogin(String username, String password) {
-        if (service.authenticateAdmin(username, password)) {
+        if (username.equals("admin") && password.equals("admin")) {
             view.showDashboard();
             loadAllData();
         } else {
-            view.showError("Login Gagal! Username atau Password salah.");
+            view.showError("Username atau password salah!");
         }
     }
 
     public void loadAllData() {
-        view.refreshOrderTable(service.getAllOrders());
         view.refreshMenuTable(service.getAllMenus());
-    }
-
-    public void markOrderAsFinished(int orderId) {
-        Order order = service.getOrderById(orderId);
-        if (order == null) return;
-        
-        // PERBAIKAN POIN 3: Validasi Exception jika pesanan sudah FINISHED
-        if (order.getStatus() == OrderStatus.FINISHED) {
-            view.showError("Gagal: Pesanan #" + orderId + " sudah berstatus FINISHED dan tidak bisa diubah lagi.");
-            return;
-        }
-
-        if (service.updateOrderStatus(orderId, OrderStatus.FINISHED)) {
-            view.showMessage("Order #" + orderId + " berhasil diselesaikan!");
-            loadAllData(); 
-        }
+        view.refreshOrderTable(service.getAllOrders());
     }
 
     public String[] getCategoriesForDropdown() {
-        return service.getCategoryArray();
+        return service.getUniqueCategories();
+    }
+
+    public String getOrderDetailsText(int orderId) {
+        return service.getOrderDetails(orderId);
     }
 
     public List<MenuItem> getAlaCarteMenus() {
         return service.getAlaCarteMenusOnly();
     }
 
-    public void addAlaCarteMenu(String nama, String kategori, int harga) {
-        service.addMenu(nama, kategori, harga);
-        view.showMessage("Menu " + nama + " berhasil ditambahkan.");
-        loadAllData();
+    public MenuItem getMenuById(int id) {
+        return service.getMenuById(id);
     }
 
-    public void addComboMenu(String nama, String kategori, int harga, List<Integer> bundledIds) {
-        if (bundledIds.isEmpty()) {
-            view.showError("Paket harus berisi minimal 1 menu Ala Carte!");
+    public void addAlaCarteMenu(String nama, String kategori, int harga, File selectedFile) {
+        if (service.isMenuNameExists(nama, -1)) {
+            view.showError("Nama '" + nama + "' sudah terdaftar!");
             return;
         }
-        service.addComboMenu(nama, kategori, harga, bundledIds);
-        view.showMessage("Menu Paket " + nama + " berhasil dirakit.");
-        loadAllData();
+
+        String imgPath = "";
+        if (selectedFile != null)
+            imgPath = ImageUtil.copyImageToProject(selectedFile, nama);
+
+        try {
+            service.addMenu(nama, kategori, harga, imgPath);
+            view.showMessage("Menu " + nama + " berhasil ditambahkan.");
+            loadAllData();
+        } catch (MenuValidationException e) {
+            view.showError("Gagal menambahkan menu: " + e.getMessage());
+        }
+    }
+
+    public void addComboMenu(String nama, String kategori, int harga, List<Integer> bundledIds, File selectedFile) {
+        if (bundledIds.isEmpty()) {
+            view.showError("Paket harus ada minimal 1 menu Ala Carte!");
+            return;
+        }
+        if (service.isMenuNameExists(nama, -1)) {
+            view.showError("Nama Paket '" + nama + "' sudah terdaftar!");
+            return;
+        }
+
+        String imgPath = "";
+        if (selectedFile != null)
+            imgPath = ImageUtil.copyImageToProject(selectedFile, nama);
+
+        try {
+            service.addComboMenu(nama, kategori, harga, bundledIds, imgPath);
+            view.showMessage("Menu Paket " + nama + " berhasil dirakit.");
+            loadAllData();
+        } catch (MenuValidationException e) {
+            view.showError("Gagal merakit paket: " + e.getMessage());
+        }
+    }
+
+    public void updateMenuDetails(int id, String name, String category, int price, String currentImagePath,
+            File selectedFile) {
+        if (service.isMenuNameExists(name, id)) {
+            view.showError("Nama '" + name + "' dipakai menu lain!");
+            return;
+        }
+
+        String finalPath = currentImagePath;
+        if (selectedFile != null)
+            finalPath = ImageUtil.copyImageToProject(selectedFile, name);
+
+        if (service.updateMenuDetails(id, name, category, price, finalPath)) {
+            view.showMessage("Detail berhasil diubah.");
+            loadAllData();
+        } else {
+            view.showError("Gagal mengubah detail.");
+        }
     }
 
     public void updateMenuPrice(int menuId, int newPrice) {
         if (service.updateMenuPrice(menuId, newPrice)) {
-            view.showMessage("Harga berhasil diubah.");
+            view.showMessage("Harga diubah.");
             loadAllData();
         } else {
-            view.showError("Gagal mengubah harga.");
+            view.showError("Gagal ubah harga.");
         }
     }
 
     public void deleteMenu(int menuId) {
         if (service.deleteMenu(menuId)) {
-            view.showMessage("Menu berhasil dihapus.");
+            view.showMessage("Menu dihapus.");
             loadAllData();
+        } else {
+            view.showError("Gagal hapus menu.");
+        }
+    }
+
+    public void processOrderStatus(int orderId, String currentStatus) {
+        if (currentStatus.equals("FINISHED")) {
+            view.showError("Pesanan ini sudah selesai dan diserahkan!");
+            return;
+        }
+
+        String nextStatus = currentStatus.equals("PENDING") ? "PAID" : "FINISHED";
+        String successMsg = currentStatus.equals("PENDING")
+                ? "Uang Tunai Diterima! Status menjadi PAID."
+                : "Makanan Diserahkan! Status pesanan menjadi FINISHED.";
+
+        try {
+            if (service.updateOrderStatus(orderId, nextStatus)) {
+                view.showMessage(successMsg);
+                loadAllData();
+            }
+        } catch (DatabaseOperationException e) {
+            view.showError("Terjadi kesalahan sistem: " + e.getMessage());
+            e.printStackTrace();
         }
     }
 }

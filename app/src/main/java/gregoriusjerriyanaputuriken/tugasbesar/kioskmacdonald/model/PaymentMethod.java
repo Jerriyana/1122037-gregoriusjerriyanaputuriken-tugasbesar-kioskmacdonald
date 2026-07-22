@@ -29,7 +29,6 @@ public enum PaymentMethod {
             System.out.println(">> [MOCK] Harap bawa struk ini dan bayar di kasir.");
         }
     };
-
-    // Method abstrak yang wajib diimplementasikan oleh setiap nilai Enum di atas
+    
     public abstract void simulate();
 }

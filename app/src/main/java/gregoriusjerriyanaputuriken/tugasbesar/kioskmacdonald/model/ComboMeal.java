@@ -6,23 +6,17 @@ public class ComboMeal extends MenuItem {
     private List<AlaCarteItem> bundledItems;
     private int comboPrice;
 
-    public ComboMeal(int id, String name, String category, int comboPrice, List<AlaCarteItem> bundledItems) {
-        super(id, name, category);
+    public ComboMeal(int id, String name, String category, int comboPrice, List<AlaCarteItem> bundledItems, String imagePath) {
+        super(id, name, category, imagePath);
         this.comboPrice = comboPrice;
         this.bundledItems = bundledItems;
     }
 
     @Override
-    public int getPrice() {
-        return this.comboPrice;
-    }
+    public int getPrice() { return this.comboPrice; }
 
     @Override
-    public void updatePrice(int newPrice) {
-        this.comboPrice = newPrice;
-    }
+    public void updatePrice(int newPrice) { this.comboPrice = newPrice; }
 
-    public List<AlaCarteItem> getBundledItems() {
-        return bundledItems;
-    }
+    public List<AlaCarteItem> getBundledItems() { return bundledItems; }
 }

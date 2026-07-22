@@ -14,7 +14,7 @@ public class MainFrame extends JFrame {
 
     public MainFrame(CustomerService customerService, AdminService adminService) {
         setTitle("Kiosk McDonald's");
-        setSize(1024, 768); // Diperlebar sedikit agar layarnya lebih lega
+        setSize(1024, 768); 
         setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
         setLocationRelativeTo(null);
 
@@ -23,27 +23,24 @@ public class MainFrame extends JFrame {
 
         JPanel mainMenuPanel = createMainMenuPanel();
 
-        // ==========================================
-        // PERBAIKAN: Rakit PaymentPanel di sini
-        // ==========================================
         CustomerPanel customerPanel = new CustomerPanel();
         PaymentPanel paymentPanel = new PaymentPanel();
-        AdminPanel adminPanel = new AdminPanel(); // RAKIT PANEL ADMIN
+        AdminPanel adminPanel = new AdminPanel(); 
 
         CustomerController customerController = new CustomerController(customerService, customerPanel);
-        AdminController adminController = new AdminController(adminService, adminPanel); // RAKIT CONTROLLER ADMIN
+        AdminController adminController = new AdminController(adminService, adminPanel); 
 
         customerPanel.setController(customerController);
         paymentPanel.setController(customerController);
-        adminPanel.setController(adminController); // SUNTIKKAN KE PANEL ADMIN
+        adminPanel.setController(adminController); 
 
         mainContainer.add(mainMenuPanel, "MainMenu");
         mainContainer.add(customerPanel, "CustomerView");
         mainContainer.add(paymentPanel, "PaymentView");
-        mainContainer.add(adminPanel, "AdminView"); // DAFTARKAN ADMIN VIEW KE LAYOUT
+        mainContainer.add(adminPanel, "AdminView"); 
 
         customerController.initKiosk();
-        adminController.start(); // Pastikan Admin start di layar Login
+        adminController.start(); 
 
         add(mainContainer);
         cardLayout.show(mainContainer, "MainMenu");
@@ -77,14 +74,10 @@ public class MainFrame extends JFrame {
             System.exit(0);
         });
 
-        gbc.gridy = 0;
-        panel.add(lblTitle, gbc);
-        gbc.gridy = 1;
-        panel.add(btnCustomer, gbc);
-        gbc.gridy = 2;
-        panel.add(btnAdmin, gbc);
-        gbc.gridy = 3;
-        panel.add(btnExit, gbc);
+        gbc.gridy = 0; panel.add(lblTitle, gbc);
+        gbc.gridy = 1; panel.add(btnCustomer, gbc);
+        gbc.gridy = 2; panel.add(btnAdmin, gbc);
+        gbc.gridy = 3; panel.add(btnExit, gbc);
 
         return panel;
     }

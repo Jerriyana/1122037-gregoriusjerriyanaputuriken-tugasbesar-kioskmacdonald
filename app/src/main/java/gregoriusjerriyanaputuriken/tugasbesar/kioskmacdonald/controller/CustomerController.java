@@ -1,5 +1,6 @@
 package gregoriusjerriyanaputuriken.tugasbesar.kioskmacdonald.controller;
 
+import gregoriusjerriyanaputuriken.tugasbesar.kioskmacdonald.exception.OrderProcessingException;
 import gregoriusjerriyanaputuriken.tugasbesar.kioskmacdonald.model.MenuItem;
 import gregoriusjerriyanaputuriken.tugasbesar.kioskmacdonald.model.Order;
 import gregoriusjerriyanaputuriken.tugasbesar.kioskmacdonald.model.PaymentMethod;
@@ -22,7 +23,7 @@ public class CustomerController {
     public void initKiosk() {
         List<String> categories = service.getAllCategories();
         view.displayCategories(categories);
-        
+
         if (!categories.isEmpty()) {
             loadMenuByCategory(categories.get(0));
         }
@@ -38,30 +39,52 @@ public class CustomerController {
         view.updateCartDisplay(cart, getCartTotal());
     }
 
-    // --- FITUR BARU: Hapus dari Keranjang ---
-    public void handleRemoveFromCart(MenuItem item) {
-        cart.remove(item); // Menghapus kemunculan pertama dari item tersebut
+    public void handleRemoveFromCart(MenuItem itemToRemove) {
+        for (int i = 0; i < cart.size(); i++) {
+            if (cart.get(i).getId() == itemToRemove.getId()) {
+                cart.remove(i);
+                break;
+            }
+        }
         view.updateCartDisplay(cart, getCartTotal());
     }
 
-    public List<MenuItem> getCart() { return cart; }
+    public List<MenuItem> getCart() {
+        return cart;
+    }
 
     public int getCartTotal() {
         return cart.stream().mapToInt(MenuItem::getPrice).sum();
     }
-
-    public void handleCheckout(PaymentMethod method) {
+        
+    public void validateCartBeforeCheckout() throws OrderProcessingException {
         if (cart.isEmpty()) {
-            view.showMessage("Keranjang belanja masih kosong!");
-            return;
+            throw new OrderProcessingException("Keranjang kosong! Tidak ada item untuk dipesan.");
         }
+    }
 
+    public void handleCheckout(PaymentMethod method) {        
         int total = getCartTotal();
-        method.simulate(); 
-        Order order = service.createOrder(new ArrayList<>(cart), total, method);
+        method.simulate();
 
-        cart.clear();
-        view.updateCartDisplay(cart, 0);
-        view.showPaymentSuccessMessage(order.getOrderId());
+        try {
+            Order order = service.createOrder(new ArrayList<>(cart), total, method);
+
+            cart.clear();
+            view.updateCartDisplay(cart, 0);
+            view.showPaymentSuccessMessage(order.getOrderId());
+        } catch (OrderProcessingException e) {            
+            view.showMessage("Gagal memproses pesanan: " + e.getMessage());
+        }
+    }
+
+    public String getCategoryImagePath(String category) {
+        List<MenuItem> menus = service.getMenusByCategory(category);
+        for (MenuItem item : menus) {
+            if (item.getImagePath() != null && !item.getImagePath().trim().isEmpty()) {
+                return item.getImagePath();
+            }
+        }
+        return null;
     }
 }

@@ -5,6 +5,7 @@ import gregoriusjerriyanaputuriken.tugasbesar.kioskmacdonald.model.PaymentMethod
 
 import javax.swing.*;
 import java.awt.*;
+import java.io.File;
 
 public class PaymentPanel extends JPanel {
     private CustomerController controller;
@@ -28,27 +29,42 @@ public class PaymentPanel extends JPanel {
 
         JPanel methodsGrid = new JPanel(new GridLayout(2, 2, 20, 20));
 
-        for (PaymentMethod method : PaymentMethod.values()) {
-            JButton btnMethod = new JButton("<html><center>[Icon " + method.name() + "]<br>" + method.name() + "</center></html>");
+        for (PaymentMethod method : PaymentMethod.values()) {            
+            String cleanName = method.name().replace("_", " ");
+            JButton btnMethod = new JButton(cleanName);
+
             btnMethod.setFont(new Font("Arial", Font.BOLD, 18));
             btnMethod.setBackground(Color.WHITE);
             btnMethod.setFocusPainted(false);
             btnMethod.setBorder(BorderFactory.createLineBorder(Color.GRAY, 2));
+            
+            btnMethod.setVerticalTextPosition(SwingConstants.BOTTOM);
+            btnMethod.setHorizontalTextPosition(SwingConstants.CENTER);
+            btnMethod.setIconTextGap(10);
+                        
+            String imgFileName = "images/" + method.name().toLowerCase() + ".png";
+            File f = new File(imgFileName);
+            if (f.exists()) {
+                ImageIcon icon = new ImageIcon(f.getAbsolutePath());
+                Image img = icon.getImage().getScaledInstance(100, 100, Image.SCALE_SMOOTH);
+                btnMethod.setIcon(new ImageIcon(img));
+            } else {                
+                btnMethod.setText("<html><center>[No Image]<br>" + cleanName + "</center></html>");
+            }
 
             btnMethod.addActionListener(e -> {
                 if (controller != null) {
                     boolean paymentSuccess = false;
 
-                    // 1. SKENARIO CASH
                     if (method == PaymentMethod.CASH) {
-                        Object[] options = {"Ya, Cetak Struk", "Tidak, Kembali"};
+                        Object[] options = { "Ya, Cetak Struk", "Tidak, Kembali" };
                         int choice = JOptionPane.showOptionDialog(this,
                                 "Anda memilih bayar Tunai.\nPastikan Anda membayar di kasir setelah struk keluar.\nLanjutkan?",
                                 "Konfirmasi Tunai", JOptionPane.YES_NO_OPTION, JOptionPane.QUESTION_MESSAGE,
                                 null, options, options[0]);
-                        if (choice == JOptionPane.YES_OPTION) paymentSuccess = true;
+                        if (choice == JOptionPane.YES_OPTION)
+                            paymentSuccess = true;
 
-                    // 2. SKENARIO QRIS
                     } else if (method == PaymentMethod.QRIS) {
                         JPanel qrPanel = new JPanel(new BorderLayout(10, 10));
                         JLabel qrMock = new JLabel("KOTAK QR CODE", SwingConstants.CENTER);
@@ -56,37 +72,39 @@ public class PaymentPanel extends JPanel {
                         qrMock.setOpaque(true);
                         qrMock.setBackground(Color.BLACK);
                         qrMock.setForeground(Color.WHITE);
-                        qrPanel.add(new JLabel("Silakan Scan QRIS ini dengan HP Anda:", SwingConstants.CENTER), BorderLayout.NORTH);
+                        qrPanel.add(new JLabel("Silakan Scan QRIS ini dengan HP Anda:", SwingConstants.CENTER),
+                                BorderLayout.NORTH);
                         qrPanel.add(qrMock, BorderLayout.CENTER);
 
-                        Object[] options = {"Simulate Success", "Batal"};
+                        Object[] options = { "Simulate Success", "Batal" };
                         int choice = JOptionPane.showOptionDialog(this, qrPanel, "Proses QRIS",
                                 JOptionPane.YES_NO_OPTION, JOptionPane.PLAIN_MESSAGE, null, options, options[0]);
-                        if (choice == JOptionPane.YES_OPTION) paymentSuccess = true;
+                        if (choice == JOptionPane.YES_OPTION)
+                            paymentSuccess = true;
 
-                    // 3. SKENARIO KARTU (DEBIT/KREDIT)
                     } else {
-                        // Tahap 1: Gesek Kartu
-                        Object[] swipeOptions = {"Simulasi Gesek/Tap", "Batal"};
+                        Object[] swipeOptions = { "Simulasi Gesek/Tap", "Batal" };
                         int swipeChoice = JOptionPane.showOptionDialog(this,
-                                "Silakan gesek/tap kartu " + method.name() + " Anda pada mesin EDC di bawah layar.",
+                                "Silakan gesek/tap kartu " + cleanName + " Anda pada mesin EDC di bawah layar.",
                                 "EDC Machine Mock", JOptionPane.YES_NO_OPTION, JOptionPane.INFORMATION_MESSAGE,
                                 null, swipeOptions, swipeOptions[0]);
 
-                        // Tahap 2: Input PIN (Jika berhasil gesek)
                         if (swipeChoice == JOptionPane.YES_OPTION) {
-                            String pin = JOptionPane.showInputDialog(this, "Kartu terbaca. Masukkan 6 Digit PIN:", "Input PIN", JOptionPane.QUESTION_MESSAGE);
+                            String pin = JOptionPane.showInputDialog(this, "Kartu terbaca. Masukkan 6 Digit PIN:",
+                                    "Input PIN", JOptionPane.QUESTION_MESSAGE);
                             if (pin != null && !pin.trim().isEmpty()) {
-                                JOptionPane.showMessageDialog(this, "PIN Diterima. Transaksi Disetujui!", "EDC Sukses", JOptionPane.INFORMATION_MESSAGE);
+                                JOptionPane.showMessageDialog(this, "PIN Diterima. Transaksi Disetujui!", "EDC Sukses",
+                                        JOptionPane.INFORMATION_MESSAGE);
                                 paymentSuccess = true;
                             } else {
-                                JOptionPane.showMessageDialog(this, "Transaksi Dibatalkan / PIN Kosong", "Batal", JOptionPane.ERROR_MESSAGE);
+                                JOptionPane.showMessageDialog(this, "Transaksi Dibatalkan / PIN Kosong", "Batal",
+                                        JOptionPane.ERROR_MESSAGE);
                             }
                         }
                     }
 
-                    // Eksekusi jika sukses
-                    if (paymentSuccess) controller.handleCheckout(method);
+                    if (paymentSuccess)
+                        controller.handleCheckout(method);
                 }
             });
 
@@ -104,6 +122,11 @@ public class PaymentPanel extends JPanel {
         add(btnCancel, BorderLayout.SOUTH);
     }
 
-    public void setController(CustomerController controller) { this.controller = controller; }
-    public void updatePayTotal(int total) { lblTotal.setText("Total Tagihan: Rp " + total); }
+    public void setController(CustomerController controller) {
+        this.controller = controller;
+    }
+
+    public void updatePayTotal(int total) {
+        lblTotal.setText("Total Tagihan: Rp " + total);
+    }
 }
